@@ -12,7 +12,7 @@
 | 收據 → JSON `lv-extract`（JSON schema＋pydantic 檢查、失敗重試一次） | ✅ 2026-12-21 |
 | 合成收據樣本＋評估 | ✅ 2026-12-21：調整用 12 張、驗證組 20 張都全對 |
 | 用真實照片測 | 還沒做（自己的照片放 `images/`，不進 git） |
-| 角色辨識／分類（寶可夢、數碼寶貝） | 規劃中：`images/` 已建立，先放單張圖用 `lv-describe` 試；第二階段整合 Laya 比對有無差異 |
+| 角色辨識／分類（寶可夢、數碼寶貝） | ✅ 2026-12-21：開放式＋封閉式 `lv-identify`、答案檔 `characters.json`（12 張）、評估 `evaluate_characters.py`；角色名 開放式 3/12、封閉式 6～7/12；第二階段整合 Laya 比對有無差異 |
 
 ### 下次從這裡繼續
 
@@ -21,8 +21,9 @@
 - 比較模型：`qwen3-vl:2b-instruct`（小、快）、`qwen3-vl:8b`（思考版）、`gemma3`；比較 `max_side`（圖縮多小還看得懂）。
 - 換題目：截圖 → 表格、名片 → 聯絡人，做法一樣（改 schema、改提示詞、做一組有答案的樣本）。
 - 角色辨識／分類（寶可夢、數碼寶貝；圖有版權，只放 `images/`、不進 git）。辨識和分類是同一件事，差在答案範圍：
-  - 開放式辨識：不給清單，問「這是哪個角色？」。現在就能用 `lv-describe images/xxx.png --prompt "這是哪個角色？出自哪部作品？"` 試，用來探索模型認得哪些角色；同一角色有多種名字（皮卡丘／Pikachu／比卡超），難算正確率。
-  - 封閉式分類：給角色清單，JSON schema 用 `enum` 限定答案（含「不在清單內」），搭配答案檔與評估腳本算正確率、列出常認錯的角色。
+  - 開放式辨識：不給清單，問「這是哪個角色？」（`lv-identify`），用來探索模型認得哪些角色；同一角色有多種名字（皮卡丘／Pikachu／比卡超），難算正確率。
+  - 封閉式分類：給角色清單（`lv-identify --choices`），JSON schema 用 `enum` 限定答案（含「不在清單內」），搭配答案檔與評估腳本算正確率。
+  - 接著可以試：清單只放同系列的角色（先分系列再分角色）、加更多圖、換模型；「不在清單內」目前完全不會選，要想辦法讓它敢說不知道。
   - 順序：先用開放式跑幾張，挑出模型認得或容易混淆的角色做清單，再做封閉式分類。可分兩層：先分寶可夢／數碼寶貝，再分哪一隻。
   - 第二階段：整合 Laya，比較「有用／沒用 Laya」判斷對錯的差異。
     - Laya 是什麼：Convai Innovations 的開源判斷模型（Apache 2.0，`pip install laya`），在本機跑、只回答選擇／是非題、不產生文字；**看不到圖**，輸入只有文字或 JSON。資料來源：[KodeLab 介紹文](https://klab.tw/2026/09/laya-review-tutorial/)（2026-09），尚未自己安裝驗證。
@@ -43,10 +44,15 @@ uv run lv-describe 照片.jpg --prompt "這張圖裡有幾個人？"
 # 3. 收據 → JSON（可一次給多張）
 uv run lv-extract samples/receipt_01.png
 
-# 4. 評估
+# 4. 角色辨識 → JSON（系列、角色名；可一次給多張）
+uv run lv-identify images/*.png
+uv run lv-identify images/images12.png --choices 皮卡丘,破破袋   # 封閉式：只能從清單選
+
+# 5. 評估
 uv run python scripts/make_samples.py                                   # 產生 samples/（12 張，seed 1）
 uv run python scripts/make_samples.py --n 20 --seed 2 --out samples_holdout   # 驗證組（不進 git）
 uv run python scripts/evaluate.py [--samples samples_holdout] [--model ...] [--max-side 960] [--tag 說明]
+uv run python scripts/evaluate_characters.py [--modes open closed absent] [--seed 2] [--tag 說明]   # 角色辨識（要先把圖放進 images/）
 ```
 
 設定在 `config.yaml`（模型、溫度、圖片長邊上限）。評估紀錄寫在 `runs/`（不進 git）。
@@ -57,10 +63,13 @@ uv run python scripts/evaluate.py [--samples samples_holdout] [--model ...] [--m
 src/lv/
   ollama.py    呼叫 Ollama：圖片轉正、縮小、轉 base64，跟文字放在同一則訊息；可帶 JSON schema（format）
   receipt.py   收據的 schema（pydantic）、提示詞、抽取＋驗證失敗重試；日期換算與品名清理在這裡用程式做
-  cli.py       lv-describe、lv-extract
+  identify.py  角色辨識的 schema 與提示詞
+  cli.py       lv-describe、lv-extract、lv-identify
 scripts/
   make_samples.py  產生合成收據圖＋答案（虛構店名與品項，圖上印「測試樣本」）
   evaluate.py      逐欄比對答案，算正確率
+  evaluate_characters.py  角色辨識：開放式／封閉式／答案不在清單，三種問法比較
+characters.json  角色辨識的答案（檔名 → 系列、角色；名稱以台灣寶可夢官網、數碼寶貝官方圖鑑繁中版為準）
 samples/       調提示詞用的 12 張合成收據＋答案
 ```
 
@@ -85,6 +94,10 @@ samples/       調提示詞用的 12 張合成收據＋答案
 - **思考版關不掉思考**：預設的 `qwen3-vl:8b` 是思考版，`think: false` 沒效，會先用簡體中文想一大段，描述一張圖用了 50 秒、1024 個 token 全花在思考，答案是空的。改用 `qwen3-vl:8b-instruct`。
 - **要拿沒看過的資料驗證**：提示詞是對著 12 張調的，換一批 20 張（不同亂數種子）也全對，才比較能相信不是剛好適合那 12 張。
 - **測試資料本身也會出錯**：第一版樣本用的宋體字型（`Songti.ttc` 第一套是簡體 Songti SC Black）缺「測、據、鮮」等繁體字，印出來是空白，模型照實念出「便 x2」「可」。換成 TC 那套才正確；檢查字型缺字可以用 fontTools 的 cmap。
+- **自由回答會編細節、繞圈**：用 `lv-describe` 問角色，皮卡丘、伊布、巴達獸的名字都對，但電影名、英文名是編的，皮卡丘那張還重複到 1024 token 上限（41 秒）。`lv-identify` 用 schema 只收系列和名字，約 20 token。
+- **提示詞和 schema 會互相影響**：巴達獸用「填寫規則式」提示詞或 schema 單獨跑都對，兩個一起用變成「飛鼠獸」；schema 欄位改成先名字後系列，三張的名字都填成系列名。目前用簡單問法＋先系列後名字，但只試過 3 張，還不能當正確率。
+- **角色辨識：紅的認得，冷門的亂猜**（2026-12-21，12 張：寶可夢 6、數碼寶貝 6）。系列 12/12 全對；角色名開放式 3/12，只有皮卡丘、伊布、巴達獸對，其他都編名字（「電擊鯊」「泥巴寶」不是真的寶可夢），三隻不同的數碼寶貝都說成戰鬥暴龍獸，從不說「不確定」。
+- **給清單有幫助，但會硬選**：封閉式換三種清單順序，6、7、6/12。冷門寶可夢（尖牙籠、野蠻鱸魚、寶包繭）和雷鳥獸從清單裡就選得到；破破袋、夜叉獸、地魔神獸、斬伐獸、強襲龍獸三次都錯，常被選成清單裡的夜叉獸或斬伐獸。清單拿掉正確答案時 0/12 選「不在清單內」，一定硬選一個，所以封閉式的答案不能直接信。
 - **GPU 被搶就變慢**：同一批圖平常每張 4～6 秒，Chrome 同時在用 GPU 時變成約 14 秒。量速度時要關掉其他吃 GPU 的程式。
 
 ## 注意

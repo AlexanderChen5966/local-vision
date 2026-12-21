@@ -17,6 +17,7 @@ dependencies = [
 [project.scripts]
 lv-describe = "lv.cli:describe_main"
 lv-extract = "lv.cli:extract_main"
+lv-identify = "lv.cli:identify_main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]
