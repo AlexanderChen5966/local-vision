@@ -1,0 +1,32 @@
+{
+  "answer": {
+    "store": "老街麵包坊",
+    "date": "2026-01-10",
+    "items": [
+      {
+        "name": "膠帶",
+        "quantity": 1,
+        "amount": 30
+      },
+      {
+        "name": "洗碗精",
+        "quantity": 1,
+        "amount": 99
+      },
+      {
+        "name": "礦泉水",
+        "quantity": 2,
+        "amount": 40
+      }
+    ],
+    "total": 169
+  },
+  "meta": {
+    "font": "Hiragino Sans GB",
+    "date_style": "西元/",
+    "discount": 0,
+    "effects": [
+      "模糊 1.1"
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "answer": {
+    "store": "藍鯨文具行",
+    "date": "2026-05-17",
+    "items": [
+      {
+        "name": "美式咖啡",
+        "quantity": 1,
+        "amount": 60
+      },
+      {
+        "name": "洗碗精",
+        "quantity": 2,
+        "amount": 198
+      },
+      {
+        "name": "鮮奶茶",
+        "quantity": 1,
+        "amount": 55
+      },
+      {
+        "name": "便當",
+        "quantity": 2,
+        "amount": 190
+      },
+      {
+        "name": "可頌",
+        "quantity": 1,
+        "amount": 42
+      },
+      {
+        "name": "巧克力餅乾",
+        "quantity": 3,
+        "amount": 117
+      }
+    ],
+    "total": 662
+  },
+  "meta": {
+    "font": "Songti",
+    "date_style": "西元/",
+    "discount": 0,
+    "effects": [
+      "拍照背景、傾斜 2.1°"
+    ]
+  }
+}

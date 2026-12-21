@@ -1,0 +1,30 @@
+{
+  "answer": {
+    "store": "好日子超市 民生店",
+    "date": "2026-08-10",
+    "items": [
+      {
+        "name": "鮮奶茶",
+        "quantity": 1,
+        "amount": 55
+      },
+      {
+        "name": "衛生紙 12 入",
+        "quantity": 1,
+        "amount": 189
+      },
+      {
+        "name": "火腿蛋吐司",
+        "quantity": 2,
+        "amount": 90
+      }
+    ],
+    "total": 314
+  },
+  "meta": {
+    "font": "STHeiti Light",
+    "date_style": "西元-",
+    "discount": 20,
+    "effects": []
+  }
+}

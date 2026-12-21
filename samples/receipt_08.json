@@ -1,0 +1,33 @@
+{
+  "answer": {
+    "store": "老街麵包坊",
+    "date": "2026-02-05",
+    "items": [
+      {
+        "name": "筆記本",
+        "quantity": 1,
+        "amount": 80
+      },
+      {
+        "name": "巧克力餅乾",
+        "quantity": 1,
+        "amount": 39
+      },
+      {
+        "name": "火腿蛋吐司",
+        "quantity": 2,
+        "amount": 90
+      }
+    ],
+    "total": 209
+  },
+  "meta": {
+    "font": "Hiragino Sans GB",
+    "date_style": "西元/",
+    "discount": 0,
+    "effects": [
+      "拍照背景、傾斜 -1.9°",
+      "模糊 0.8"
+    ]
+  }
+}

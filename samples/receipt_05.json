@@ -1,0 +1,32 @@
+{
+  "answer": {
+    "store": "藍鯨文具行",
+    "date": "2026-11-28",
+    "items": [
+      {
+        "name": "巧克力餅乾",
+        "quantity": 1,
+        "amount": 39
+      },
+      {
+        "name": "原子筆",
+        "quantity": 3,
+        "amount": 75
+      },
+      {
+        "name": "鮮奶茶",
+        "quantity": 3,
+        "amount": 165
+      }
+    ],
+    "total": 279
+  },
+  "meta": {
+    "font": "Songti",
+    "date_style": "西元/",
+    "discount": 0,
+    "effects": [
+      "拍照背景、傾斜 4.9°"
+    ]
+  }
+}

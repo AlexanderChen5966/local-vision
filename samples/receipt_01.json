@@ -1,0 +1,27 @@
+{
+  "answer": {
+    "store": "好日子超市 民生店",
+    "date": "2026-02-02",
+    "items": [
+      {
+        "name": "蘋果 3 顆",
+        "quantity": 2,
+        "amount": 240
+      },
+      {
+        "name": "雞蛋 10 入",
+        "quantity": 2,
+        "amount": 150
+      }
+    ],
+    "total": 380
+  },
+  "meta": {
+    "font": "STHeiti Light",
+    "date_style": "民國/",
+    "discount": 10,
+    "effects": [
+      "模糊 1.0"
+    ]
+  }
+}

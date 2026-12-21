@@ -1,0 +1,26 @@
+[project]
+name = "local-vision"
+version = "0.1.0"
+description = "地端看懂圖片範例：Ollama 視覺模型描述圖片、收據轉 JSON、量欄位正確率"
+readme = "README.md"
+authors = [
+    { name = "AlexanderChen5966", email = "13335924+AlexanderChen5966@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.29.0",
+    "pillow>=13.0.0",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+]
+
+[project.scripts]
+lv-describe = "lv.cli:describe_main"
+lv-extract = "lv.cli:extract_main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "lv"

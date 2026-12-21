@@ -1,0 +1,32 @@
+{
+  "answer": {
+    "store": "好日子超市 民生店",
+    "date": "2026-11-25",
+    "items": [
+      {
+        "name": "可頌",
+        "quantity": 1,
+        "amount": 42
+      },
+      {
+        "name": "便當",
+        "quantity": 1,
+        "amount": 95
+      },
+      {
+        "name": "筆記本",
+        "quantity": 3,
+        "amount": 240
+      }
+    ],
+    "total": 367
+  },
+  "meta": {
+    "font": "Hiragino Sans GB",
+    "date_style": "西元-",
+    "discount": 10,
+    "effects": [
+      "拍照背景、傾斜 1.1°"
+    ]
+  }
+}

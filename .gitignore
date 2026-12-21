@@ -1,0 +1,23 @@
+# Python／uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# 自己的圖片（截圖、照片可能有個資），只在本機用
+images/
+samples_holdout/
+
+# 每次執行的紀錄（評估結果）
+runs/
+
+# 編輯器與系統檔
+.idea/
+.vscode/
+.DS_Store
+
+# 機密設定（目前沒有，預先排除）
+.env
+.env.*

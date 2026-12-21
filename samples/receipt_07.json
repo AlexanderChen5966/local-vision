@@ -1,0 +1,33 @@
+{
+  "answer": {
+    "store": "好日子超市 民生店",
+    "date": "2026-01-15",
+    "items": [
+      {
+        "name": "巧克力餅乾",
+        "quantity": 1,
+        "amount": 39
+      },
+      {
+        "name": "礦泉水",
+        "quantity": 3,
+        "amount": 60
+      },
+      {
+        "name": "火腿蛋吐司",
+        "quantity": 1,
+        "amount": 45
+      }
+    ],
+    "total": 144
+  },
+  "meta": {
+    "font": "Hiragino Sans GB",
+    "date_style": "西元/",
+    "discount": 0,
+    "effects": [
+      "拍照背景、傾斜 3.0°",
+      "模糊 0.7"
+    ]
+  }
+}

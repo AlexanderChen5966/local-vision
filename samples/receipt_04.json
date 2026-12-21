@@ -1,0 +1,43 @@
+{
+  "answer": {
+    "store": "晴天便利商店 東湖店",
+    "date": "2026-09-03",
+    "items": [
+      {
+        "name": "衛生紙 12 入",
+        "quantity": 1,
+        "amount": 189
+      },
+      {
+        "name": "可頌",
+        "quantity": 1,
+        "amount": 42
+      },
+      {
+        "name": "火腿蛋吐司",
+        "quantity": 2,
+        "amount": 90
+      },
+      {
+        "name": "洗碗精",
+        "quantity": 3,
+        "amount": 297
+      },
+      {
+        "name": "巧克力餅乾",
+        "quantity": 1,
+        "amount": 39
+      }
+    ],
+    "total": 657
+  },
+  "meta": {
+    "font": "Songti",
+    "date_style": "西元/",
+    "discount": 0,
+    "effects": [
+      "拍照背景、傾斜 -5.6°",
+      "模糊 1.1"
+    ]
+  }
+}

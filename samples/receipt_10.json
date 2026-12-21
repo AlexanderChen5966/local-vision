@@ -1,0 +1,42 @@
+{
+  "answer": {
+    "store": "小島咖啡",
+    "date": "2026-09-26",
+    "items": [
+      {
+        "name": "可頌",
+        "quantity": 1,
+        "amount": 42
+      },
+      {
+        "name": "礦泉水",
+        "quantity": 1,
+        "amount": 20
+      },
+      {
+        "name": "洗碗精",
+        "quantity": 1,
+        "amount": 99
+      },
+      {
+        "name": "膠帶",
+        "quantity": 1,
+        "amount": 30
+      },
+      {
+        "name": "衛生紙 12 入",
+        "quantity": 1,
+        "amount": 189
+      }
+    ],
+    "total": 380
+  },
+  "meta": {
+    "font": "Hiragino Sans GB",
+    "date_style": "西元-",
+    "discount": 0,
+    "effects": [
+      "模糊 0.7"
+    ]
+  }
+}

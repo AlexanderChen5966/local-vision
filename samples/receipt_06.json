@@ -1,0 +1,45 @@
+{
+  "answer": {
+    "store": "藍鯨文具行",
+    "date": "2026-09-20",
+    "items": [
+      {
+        "name": "雞蛋 10 入",
+        "quantity": 1,
+        "amount": 75
+      },
+      {
+        "name": "巧克力餅乾",
+        "quantity": 3,
+        "amount": 117
+      },
+      {
+        "name": "原子筆",
+        "quantity": 3,
+        "amount": 75
+      },
+      {
+        "name": "衛生紙 12 入",
+        "quantity": 1,
+        "amount": 189
+      },
+      {
+        "name": "鮮奶茶",
+        "quantity": 3,
+        "amount": 165
+      },
+      {
+        "name": "蘋果 3 顆",
+        "quantity": 2,
+        "amount": 240
+      }
+    ],
+    "total": 851
+  },
+  "meta": {
+    "font": "STHeiti Light",
+    "date_style": "西元/",
+    "discount": 10,
+    "effects": []
+  }
+}

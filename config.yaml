@@ -1,0 +1,7 @@
+vision:
+  model: qwen3-vl:8b-instruct # Ollama 的視覺模型；用 instruct 版（qwen3-vl:8b 是思考版，think: false 關不掉，會先想一大段）
+  host: http://localhost:11434
+  temperature: 0              # 抽取資料要穩定，不要隨機
+  num_predict: 1024           # 最多產生幾個 token（收據品項多時要夠長）
+  keep_alive: 30m             # 用完模型留在記憶體多久
+  max_side: 1280              # 圖片長邊超過這個就先縮小（越大越慢、越吃記憶體）

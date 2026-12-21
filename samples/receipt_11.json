@@ -1,0 +1,48 @@
+{
+  "answer": {
+    "store": "晴天便利商店 東湖店",
+    "date": "2026-10-15",
+    "items": [
+      {
+        "name": "膠帶",
+        "quantity": 1,
+        "amount": 30
+      },
+      {
+        "name": "原子筆",
+        "quantity": 2,
+        "amount": 50
+      },
+      {
+        "name": "礦泉水",
+        "quantity": 1,
+        "amount": 20
+      },
+      {
+        "name": "蘋果 3 顆",
+        "quantity": 1,
+        "amount": 120
+      },
+      {
+        "name": "火腿蛋吐司",
+        "quantity": 1,
+        "amount": 45
+      },
+      {
+        "name": "巧克力餅乾",
+        "quantity": 1,
+        "amount": 39
+      }
+    ],
+    "total": 284
+  },
+  "meta": {
+    "font": "STHeiti Light",
+    "date_style": "西元-",
+    "discount": 20,
+    "effects": [
+      "拍照背景、傾斜 2.0°",
+      "JPEG 品質 44"
+    ]
+  }
+}
