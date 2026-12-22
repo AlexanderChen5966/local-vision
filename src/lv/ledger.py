@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from .categorize import OTHER, Categorizer
 from .receipt import Receipt
 
-COLUMNS = ["日期", "店名", "品名", "數量", "金額", "類別", "信心"]
+COLUMNS = ["日期", "店名", "品名", "數量", "金額", "類別", "信心", "判斷來源"]
 DISCOUNT = "折扣"
 
 
@@ -25,22 +25,29 @@ class Row:
     amount: int
     category: str
     confidence: float | None
+    source: str = ""          # 誰判的類別：模型名稱或 laya；折扣列空白
 
     def values(self) -> list:
         return [self.date, self.store, self.name, self.quantity, self.amount, self.category,
-                "" if self.confidence is None else self.confidence]
+                "" if self.confidence is None else self.confidence, self.source]
 
 
 def ledger_rows(receipt: Receipt, categorizer: Categorizer) -> tuple[list[Row], list[str]]:
-    """回傳（記帳列, 提醒）。分類輸出格式錯誤的品項歸「其他」並提醒。"""
+    """回傳（記帳列, 提醒）。分類輸出格式錯誤的品項歸「其他」並提醒。
+
+    categorizer 是 Categorizer 或介面相同的 HybridCategorizer（--laya）。
+    """
     rows, warnings = [], []
     for item in receipt.items:
+        source = categorizer.name
         try:
-            cat, conf, _ = categorizer.classify(item.name)
+            cat, conf, extra = categorizer.classify(item.name)
+            if isinstance(extra, dict):
+                source = extra.get("source", source)
         except ValidationError:
             cat, conf = OTHER, None
             warnings.append(f"「{item.name}」分類失敗，先歸{OTHER}")
-        rows.append(Row(receipt.date, receipt.store, item.name, item.quantity, item.amount, cat, conf))
+        rows.append(Row(receipt.date, receipt.store, item.name, item.quantity, item.amount, cat, conf, source))
     gap = receipt.total - sum(i.amount for i in receipt.items)
     if gap < 0:
         rows.append(Row(receipt.date, receipt.store, DISCOUNT, 1, gap, OTHER, None))

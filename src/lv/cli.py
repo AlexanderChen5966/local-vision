@@ -2,7 +2,7 @@
     lv-describe <圖片> [--prompt 問題]     描述圖片（或回答關於圖片的問題）
     lv-extract  <圖片> [<圖片> ...]         收據 → JSON
     lv-identify <圖片> [<圖片> ...] [--choices 甲,乙]   角色辨識 → JSON（給清單就只能從裡面選）
-    lv-ledger   <圖片> [<圖片> ...] [--out 記帳.csv]    收據 → 品項分類 → 記帳 CSV，印各類別總額
+    lv-ledger   <圖片> [<圖片> ...] [--out 記帳.csv] [--laya]   收據 → 品項分類 → 記帳 CSV，印各類別總額
 """
 from __future__ import annotations
 
@@ -88,11 +88,20 @@ def ledger_main() -> None:
     p = argparse.ArgumentParser(description="收據 → 品項分類 → 記帳 CSV")
     p.add_argument("images", nargs="+")
     p.add_argument("--out", help="CSV 輸出路徑（預設印到畫面）")
+    p.add_argument("--laya", action="store_true",
+                   help="先用 fit 過的 Laya 分類，route＝auto 才採用、其餘交給視覺模型（要 uv sync --extra laya）")
     _common(p)
     args = p.parse_args()
     client = _client(args)
     spec = load_spec()
     categorizer = Categorizer(client, spec)
+    if args.laya:
+        try:
+            from .laya_judge import build_hybrid
+        except ImportError:
+            sys.exit("--laya 要先安裝 Laya：uv sync --extra laya，再用 uv run --extra laya lv-ledger ...")
+        categorizer, rep = build_hybrid(categorizer, spec)
+        print(f"Laya fit：{rep['n_fit']} 筆訓練、{rep['n_calibrate']} 筆校準", file=sys.stderr)
     rows, receipt_total = [], 0
     for path in args.images:
         r = extract(client, path)
@@ -117,3 +126,6 @@ def ledger_main() -> None:
     print("\n各類別總額：" + "、".join(f"{c} {v:,}" for c, v in totals.items()), file=sys.stderr)
     s = sum(totals.values())
     print(f"合計 {s:,}" + ("" if s == receipt_total else f"  ⚠ 收據合計是 {receipt_total:,}"), file=sys.stderr)
+    if args.laya:
+        n = sum(r.source == "laya" for r in rows)
+        print(f"Laya 直接判 {n}/{sum(bool(r.source) for r in rows)} 項，其餘交給 {client.model}", file=sys.stderr)

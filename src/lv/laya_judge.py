@@ -71,3 +71,28 @@ def same_character(agent, answer: str, truth: str) -> tuple[bool, float]:
                                                   "（不同語言或地區的譯名算同一個）"}}
     p = agent.predict(f"回答：{answer}", q)["answers"]["same"]["noul"]
     return p >= 0.5, round(p, 3)
+
+
+class HybridCategorizer:
+    """記帳用：先問 fit 過的 Laya，route＝auto 就用它的答案，否則交給 fallback（qwen3-vl 的 Categorizer）。
+
+    介面和 Categorizer.classify 相同；第三項的 source 是實際採用誰的答案（laya 或 fallback 的模型名稱）。
+    """
+
+    def __init__(self, laya: LayaCategorizer, fallback):
+        self.laya, self.fallback = laya, fallback
+        self.name = "laya＋" + fallback.name
+
+    def classify(self, name: str) -> tuple[str, float | None, dict]:
+        cat, conf, extra = self.laya.classify(name)
+        if extra["route"] == "auto":
+            return cat, conf, {**extra, "source": "laya"}
+        cat2, conf2, _ = self.fallback.classify(name)
+        return cat2, conf2, {**extra, "source": self.fallback.name, "laya_choice": cat}
+
+
+def build_hybrid(fallback, spec: dict) -> tuple[HybridCategorizer, dict]:
+    """載入 vega 引擎、用答案檔的 fit 標註訓練判斷頭（每次約幾秒），回傳（混合分類器, fit 報告）。"""
+    laya = LayaCategorizer(load_agent("vega"), spec)
+    report = laya.fit(spec["fit"])
+    return HybridCategorizer(laya, fallback), report

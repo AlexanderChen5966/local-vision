@@ -42,6 +42,7 @@ class Categorizer:
 
     def __init__(self, client: VisionClient, spec: dict):
         self.client = client
+        self.name = client.model  # 記帳 CSV 的「判斷來源」
         cats = tuple(spec["categories"])
         self.model: type[BaseModel] = create_model("ItemCategory", category=(Literal[cats], ...))
         self.system = ("你是記帳助理，替收據上的品項分類。用臺灣用語的繁體中文理解品名。\n類別：\n"

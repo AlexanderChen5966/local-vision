@@ -7,6 +7,7 @@ vlm   B 視覺模型（config.yaml 的 vision.model）只給文字
 text  C 文字模型（預設 qwen3:8b，think: false）
 laya_ml / laya_vega  D Laya 選擇題（multilingual 編碼器／vegaml 0.8B；要先 uv sync --extra laya）
 laya_vega_fit  D Laya vegaml 先用答案檔的 fit（150 個標註品名）訓練判斷頭＋校準，再評估
+hybrid  E 混合（lv-ledger --laya）：fit 過的 Laya 判 route＝auto 就用，其餘交給視覺模型
 每個方法印整體／各類別／易錯品項正確率、混淆（答案→回答）、每項平均耗時。
 LLM 方法另外看信心低於 --threshold 的改成「待確認」：待確認的比例、剩下部分的正確率。
 Laya 有 route 時另外看 route＝review 的比例和 auto 那部分的正確率（官方建議依 route，不設門檻）。
@@ -31,7 +32,8 @@ from lv.config import load_config  # noqa: E402
 from lv.ollama import VisionClient  # noqa: E402
 
 METHODS = {"rule": "A 對照表", "vlm": "B 視覺模型", "text": "C 文字模型",
-           "laya_ml": "D Laya multilingual", "laya_vega": "D Laya vegaml", "laya_vega_fit": "D Laya vegaml＋fit"}
+           "laya_ml": "D Laya multilingual", "laya_vega": "D Laya vegaml", "laya_vega_fit": "D Laya vegaml＋fit",
+           "hybrid": "E 混合 Laya＋視覺模型"}
 
 
 def main() -> None:
@@ -51,6 +53,13 @@ def main() -> None:
     for m in args.methods:
         if m == "rule":
             classifiers[m] = lambda name: (classify_rule(name), None, None)
+        elif m == "hybrid":
+            from lv.laya_judge import build_hybrid
+            c, rep = build_hybrid(Categorizer(VisionClient(cfg), spec), spec)
+            c.fallback.classify("暖機")
+            c.classify("暖機")
+            fit_reports[m] = {k: rep[k] for k in ("n_fit", "n_calibrate", "serving")}
+            classifiers[m] = c.classify
         elif m.startswith("laya_"):
             from lv.laya_judge import LayaCategorizer, load_agent
             c = LayaCategorizer(load_agent("ml" if m == "laya_ml" else "vega"), spec)

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>地端記帳</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>地端記帳</h1>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-page="ledger" aria-selected="true">記帳</button>
+      <button type="button" role="tab" data-page="env" aria-selected="false">模型與環境</button>
+    </nav>
+    <span id="conn" class="pill off">未連線</span>
+  </header>
+
+  <main id="page-ledger">
+    <label class="drop" id="drop">
+      <input type="file" id="files" accept="image/*" multiple>
+      <span>把收據圖拖到這裡，或點一下選擇（可以多張）。圖片只在這台電腦處理。</span>
+      <div class="queue" id="queue"></div>
+    </label>
+
+    <section class="controls">
+      <button id="run" type="button" disabled>開始記帳</button>
+      <label class="switch" title="先用 fit 過的 Laya 分類；它有把握（route＝auto）就直接採用，沒把握的交給視覺模型。驗證組 38/40，每項較快">
+        <input type="checkbox" id="laya"> Laya 快篩 <span class="hint" id="laya-hint"></span></label>
+      <span id="state" class="state">待命</span>
+      <button id="clear" type="button" class="secondary">清除結果</button>
+    </section>
+
+    <section class="receipts" id="receipts"></section>
+
+    <section class="summary" id="summary" hidden>
+      <h2>各類別總額</h2>
+      <div class="bars" id="bars"></div>
+      <div class="foot">
+        <span class="total" id="grand"></span>
+        <span id="check"></span>
+        <span id="sources"></span>
+        <button id="csv" type="button" class="secondary">下載 CSV</button>
+      </div>
+    </section>
+
+    <section class="logs">
+      <h2>訊息</h2>
+      <ul id="logs"></ul>
+    </section>
+  </main>
+
+  <main id="page-env" hidden>
+    <section class="card" id="env-ollama">
+      <h2>Ollama（收據抽取、分類）</h2>
+      <p class="status"></p>
+      <ul class="detail"></ul>
+      <div class="actions">
+        <button type="button" data-act="ollama/load">預先載入視覺模型</button>
+        <button type="button" data-act="ollama/unload" class="secondary">卸載視覺模型</button>
+      </div>
+    </section>
+
+    <section class="card" id="env-laya">
+      <h2>Laya（快篩分類）</h2>
+      <p class="hint">記帳頁打開「Laya 快篩」才會用到。第一次使用時載入 vegaml 引擎，並用 item_categories.json 的 fit 標註訓練（約十幾秒），之後留在記憶體。</p>
+      <p class="status"></p>
+      <div class="actions">
+        <button type="button" data-act="laya/load">預先載入並 fit</button>
+        <button type="button" data-act="laya/unload" class="secondary">卸載 Laya</button>
+      </div>
+    </section>
+
+    <p class="env-foot"><button type="button" id="env-refresh" class="secondary">重新整理</button>
+      <span id="env-msg" aria-live="polite"></span></p>
+  </main>
+
+  <dialog id="zoom"><img alt="收據放大"></dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

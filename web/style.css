@@ -1,0 +1,176 @@
+/* 版面與配色沿用 local-translate 的 lt-web */
+:root {
+  --bg: #15171c;
+  --panel: #1e2128;
+  --line: #2c303a;
+  --text: #e8e9ec;
+  --muted: #9096a3;
+  --accent: #5fb3f9;
+  --warn: #f0b34a;
+  --error: #f07167;
+  --ok: #6cc28a;
+  --laya: #b58cf5;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 14px; color: var(--muted); font-weight: 600; margin: 0 0 8px; }
+
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  display: grid;
+  gap: 20px;
+}
+
+.pill {
+  font-size: 12px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.pill.on { color: var(--ok); border-color: var(--ok); }
+.pill.off { color: var(--error); border-color: var(--error); }
+
+button {
+  font: inherit;
+  padding: 6px 22px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--accent);
+  color: #0b1a29;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.secondary { background: var(--line); color: var(--text); }
+button:disabled { background: var(--line); color: var(--muted); opacity: 0.6; cursor: not-allowed; }
+
+select {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px;
+}
+
+/* ---- 分頁 ---- */
+.tabs { display: flex; gap: 4px; margin-right: auto; margin-left: 16px; }
+.tabs button { background: transparent; color: var(--muted); font-weight: 500; padding: 4px 12px; }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--text); }
+
+/* ---- 記帳：控制列 ---- */
+.controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.state { color: var(--muted); }
+.switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.switch:has(input:disabled) { color: var(--muted); cursor: not-allowed; }
+.switch input { accent-color: var(--laya); width: 16px; height: 16px; }
+.switch .hint { font-size: 13px; color: var(--muted); }
+
+/* 拖放區 */
+.drop {
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+.drop.over { border-color: var(--accent); color: var(--text); background: var(--panel); }
+.drop input { display: none; }
+.queue { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: center; }
+.queue img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+
+/* ---- 每張收據 ---- */
+.receipts { display: grid; gap: 16px; }
+.receipt {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 16px;
+}
+.receipt > img { width: 120px; border-radius: 6px; border: 1px solid var(--line); align-self: start; cursor: zoom-in; }
+.receipt .head { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+.receipt .head b { font-size: 17px; }
+.receipt .head span { color: var(--muted); font-size: 14px; }
+.receipt .remove { margin-left: auto; padding: 2px 10px; font-size: 12px; }
+.receipt.pending { opacity: 0.6; }
+.receipt .error { color: var(--error); }
+.receipt .warn { color: var(--warn); font-size: 14px; margin: 6px 0 0; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+th { text-align: left; color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--line); padding: 4px 8px; }
+td { padding: 4px 8px; border-bottom: 1px solid var(--line); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.edited td:first-child::after { content: " ✎"; color: var(--warn); }
+tr.discount td { color: var(--muted); }
+
+.src { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.src.laya { color: var(--laya); border-color: var(--laya); }
+.src.vlm { color: var(--accent); border-color: var(--accent); }
+
+/* ---- 總額 ---- */
+.summary {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: grid;
+  gap: 10px;
+}
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 80px 1fr 90px; gap: 10px; align-items: center; font-size: 14px; }
+.bar .track { height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+.bar .fill { height: 100%; background: var(--accent); border-radius: 5px; }
+.bar .amt { text-align: right; font-variant-numeric: tabular-nums; }
+.summary .foot { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
+.summary .foot .total { color: var(--text); font-weight: 600; }
+
+.logs ul { list-style: none; margin: 0; padding: 0; font-size: 13px; color: var(--muted); max-height: 160px; overflow: auto; }
+.logs li.warn { color: var(--warn); }
+.logs li.error { color: var(--error); }
+
+/* ---- 模型與環境 ---- */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: grid;
+  gap: 10px;
+}
+.card h2 { color: var(--text); font-size: 16px; margin: 0; }
+.card p { margin: 0; }
+.card .hint { color: var(--muted); font-size: 13px; }
+.card .detail { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions button { padding: 5px 14px; font-size: 14px; }
+.ok { color: var(--ok); }
+.muted { color: var(--muted); }
+.bad { color: var(--error); }
+.env-foot { margin: 0; display: flex; gap: 12px; align-items: center; color: var(--muted); font-size: 14px; }
+code { font-size: 13px; background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+
+/* 放大看收據 */
+dialog { border: 0; padding: 0; background: transparent; max-width: 90vw; max-height: 90vh; }
+dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+dialog img { max-width: 90vw; max-height: 90vh; display: block; }
+
+[hidden] { display: none !important; }
