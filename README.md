@@ -13,7 +13,7 @@
 | 合成收據樣本＋評估 | ✅ 2026-12-21：調整用 12 張、驗證組 20 張都全對 |
 | 用真實照片測 | 還沒做（自己的照片放 `images/`，不進 git） |
 | 角色辨識／分類（寶可夢、數碼寶貝） | ✅ 2026-12-21：開放式＋封閉式 `lv-identify`、答案檔 `characters.json`（14 張）、評估 `evaluate_characters.py`；角色名 開放式 3/12、封閉式 6～7/12、先分系列再分角色和封閉式打平（14 張都 9/14，2026-12-22）；第二階段 Laya（2026-12-22）：判斷對錯、從清單選、看圖選都沒有比別名表或 qwen3-vl 好 |
-| 收據分類記帳（品項分類 → CSV 記帳，比較規則／LLM／Laya） | ✅ 2026-12-22（Laya 除外）：答案檔 `item_categories.json`、`evaluate_categories.py`（A 對照表 9/40、B 視覺模型 37/40、C 文字模型 34/40）、`lv-ledger`、`evaluate_ledger.py`（驗證組 20/20）；D Laya 23～24/40（2026-12-22） |
+| 收據分類記帳（品項分類 → CSV 記帳，比較規則／LLM／Laya） | ✅ 2026-12-22（Laya 除外）：答案檔 `item_categories.json`、`evaluate_categories.py`（A 對照表 9/40、B 視覺模型 37/40、C 文字模型 34/40）、`lv-ledger`、`evaluate_ledger.py`（驗證組 20/20）；D Laya 23～24/40，vegaml 用 150 個標註品名 fit 後 35/40（2026-12-22） |
 
 ### 下次從這裡繼續
 
@@ -23,7 +23,7 @@
 
 ② 已完成（2026-12-22，Laya 除外）：分類用 B 視覺模型，`lv-ledger` 輸出記帳 CSV，結果見「學到的事」。
 
-③ 已完成（2026-12-22，branch `laya-judge`）：Laya 0.6.0 兩種引擎都測了，收據分類、判斷對錯、從清單選角色都沒有贏過現有做法，結論見「學到的事」。判斷對錯另寫成 `scripts/evaluate_judge.py --judge exact alias laya_ml laya_vega`，沒有加在 `evaluate_characters.py`：判斷只需要回答和答案兩段文字，不必重跑視覺模型。
+③ 已完成（2026-12-22，branch `laya-judge`）：Laya 0.6.0 兩種引擎都測了。直接用的話，收據分類、判斷對錯、從清單選角色都沒有贏過現有做法；vegaml 用 150 個標註品名 `fit` 後，收據分類 35/40，接近 qwen3-vl 的 37/40、快約 10 倍。結論見「學到的事」。判斷對錯另寫成 `scripts/evaluate_judge.py --judge exact alias laya_ml laya_vega`，沒有加在 `evaluate_characters.py`：判斷只需要回答和答案兩段文字，不必重跑視覺模型。
 
 三項都做完了，接下來從「其他可以接著做的」挑，最值得做的是拿真實收據照片測 `lv-ledger`。
 
@@ -103,7 +103,7 @@ uv run python scripts/evaluate_ledger.py [--samples samples_holdout] [--tag 說�
 
 # Laya（選用；裝 torch 等好幾 GB，權重第一次用時下載，之後預設離線 HF_HUB_OFFLINE=1）
 uv sync --extra laya
-uv run --extra laya python scripts/evaluate_categories.py --methods laya_ml laya_vega   # 收據分類的方法 D
+uv run --extra laya python scripts/evaluate_categories.py --methods laya_ml laya_vega laya_vega_fit   # 收據分類的方法 D（laya_vega_fit 先用答案檔的 fit 訓練）
 uv run --extra laya python scripts/evaluate_judge.py [--judge exact alias laya_ml laya_vega]   # 判斷回答和答案是不是同一個角色
 
 # 6. 記帳：收據 → 品項分類 → CSV（各類別總額印在畫面）
@@ -131,7 +131,7 @@ scripts/
   evaluate_ledger.py      從圖到各類別總額的整體評估
   evaluate_judge.py       判斷「回答和答案是不是同一個角色」：字串／別名表／Laya 和人工的一致率
 judge_cases.json  角色判斷題（別名、名字像但錯、描述）與別名表
-item_categories.json  品項分類的答案（類別定義、邊界規則、調整組 14 項、驗證組 40 項）
+item_categories.json  品項分類的答案（類別定義、邊界規則、調整組 14 項、Laya fit 用 150 項、驗證組 40 項）
 characters.json  角色辨識的答案（檔名 → 系列、角色；名稱以台灣寶可夢官網、數碼寶貝官方圖鑑繁中版為準）
 samples/       調提示詞用的 12 張合成收據＋答案
 ```
@@ -175,7 +175,7 @@ samples/       調提示詞用的 12 張合成收據＋答案
 - **信心抓不到這些錯**：信心＝類別值第一個 token 的機率（Ollama 0.40 的 `logprobs`）。B 答錯的 3 項信心都是 1.0，門檻 0.6 一項都沒攔到；C 只有即食沙拉 0.48 被攔到。CSV 的信心欄只能參考，不能拿來自動篩出待確認。
 - **合成收據量不出看圖拖累多少**：`evaluate_ledger.py` 驗證組 20 張各類別總額全對、品項類別 82/82。因為抽取本來就全對，品項也只有調整組那 14 項，結果和只測分類一樣。要量看圖的影響，得用真實照片或沒看過的品項。
 - **折扣是從合計推算的**：收據 schema 沒抽折扣欄位，`lv-ledger` 用「品項加總－合計」寫成折扣列（類別「其他」）。品項加總比合計少就印 ⚠，可能是漏抽。但如果某項金額抄得比實際多，會被當成折扣，抓不到。
-- **Laya 0.6.0 在這個專案都沒有贏**（2026-12-22，branch `laya-judge`，兩種引擎：multilingual 編碼器、vegaml 0.8B）：
+- **Laya 0.6.0 直接用都沒有贏**（2026-12-22，branch `laya-judge`，兩種引擎：multilingual 編碼器、vegaml 0.8B；用標註 fit 後的結果見下一條）：
   - 收據分類，驗證組 40 個品名：multilingual 23/40、vegaml 24/40。對照表是 9/40，qwen3-vl 是 37/40。Laya 很快，每項 0.02～0.07 秒，但準度差一截。
   - 判斷回答和答案是不是同一個角色（`evaluate_judge.py`，34 題）：
     - 字串比對 22/34，別名表 30/34，multilingual 24/34，vegaml 21/34。
@@ -186,6 +186,14 @@ samples/       調提示詞用的 12 張合成收據＋答案
   - 從 qwen3-vl 的回答挑角色：multilingual 5/12、vegaml 4/12。真正救回的只有雷電獸 → 雷鳥獸這種名字相近的；回答錯了，Laya 一樣推不出來，和原本推測一致。
   - vegaml 直接看圖選角色：4/14，qwen3-vl 封閉式是 9/14。14 張有 7 張選地魔神獸，像預設答案。
   - vegaml 的 `route` 在所有測試都是 `review`，最高機率常不到 0.3，等於每題都說「要人工看」。沒有用自己的標註資料 `fit`／`calibrate` 前，route 沒有用處。
+- **Laya 要用自己的標註 fit 才有用**（2026-12-22，`--methods laya_vega_fit`）：
+  - 做法：在 `item_categories.json` 加 `fit` 150 個標註品名，每類 30 個，不和調整組、驗證組重複或互相包含。`fit` 內部用 112 個訓練判斷頭、38 個校準。
+  - 結果：驗證組 24/40 → **35/40**，qwen3-vl 是 37/40，每項 0.065 秒，快約 10 倍。
+  - `route` 開始有用：判 `auto` 的 23 項對 22 項，錯的只有泡麵（判餐飲，信心 0.97）；`review` 31 項。
+  - review 線沒定出來：38 筆校準資料不夠證明 95% 精確度，`route` 是靠預測集合決定的。官方說要幾百筆才定得出來。
+  - 調整組反而從 12/14 掉到 10/14：美式咖啡、巧克力餅乾、礦泉水、膠帶答錯，但都被判成 `review`。
+  - 只有 vegaml 能 `fit`。multilingual 只能調機率的溫度、改不了選哪一類，要變準得做梯度微調，沒做。
+  - 想用在記帳：Laya fit 後判 `auto` 的直接記，`review` 的交給 qwen3-vl 或人工。這樣可以省下大約四成的模型呼叫，但還沒實作，標註也只有 150 筆。
 - **Laya 的題目說明要短**：收據分類把 6 條邊界規則放進題目說明，調整組 14 項 vegaml 從 12/14 掉到 7/14（幾乎都答餐飲），multilingual 8→7。拿掉規則、只留類別定義才正常。LLM 的提示詞可以寫規則，Laya 不行。
 - **離線模式要先把看圖用的檔案載好**：vegaml 文字題只下載模型權重，第一次給圖還要下載 Qwen 的圖片處理器設定檔。在 `HF_HUB_OFFLINE=1` 下會丟 `Can't load image processor`，用 `HF_HUB_OFFLINE=0` 跑一次就好。
 - **GPU 被搶就變慢**：同一批圖平常每張 4～6 秒，Chrome 同時在用 GPU 時變成約 14 秒。量速度時要關掉其他吃 GPU 的程式。

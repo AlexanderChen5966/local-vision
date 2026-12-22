@@ -43,9 +43,17 @@ class LayaCategorizer:
             "instructions": "這個收據品項屬於哪一類？",
             "criteria": spec["categories"]}}
 
+    def state(self, name: str) -> str:
+        return f"品項：{name}"
+
+    def fit(self, labels: dict[str, str]) -> dict:
+        """用標註（品名 → 類別）訓練判斷頭並校準，只有 vega 引擎有（Laya 內部留 1/4 校準）。回傳 Laya 的報告。"""
+        return self.agent.fit([{"state": self.state(n), "gold": {"category": c}} for n, c in labels.items()],
+                              questions=self.questions)
+
     def classify(self, name: str) -> tuple[str, float, dict]:
         """回傳（類別, 最高選項的機率, 其他欄位）。"""
-        a = self.agent.predict(f"品項：{name}", self.questions)["answers"]["category"]
+        a = self.agent.predict(self.state(name), self.questions)["answers"]["category"]
         return a["choice"], round(a["probabilities"][a["choice"]], 3), summarize(a)
 
 

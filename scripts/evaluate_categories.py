@@ -6,6 +6,7 @@ rule  A 對照表：關鍵字規則，沒命中歸「其他」
 vlm   B 視覺模型（config.yaml 的 vision.model）只給文字
 text  C 文字模型（預設 qwen3:8b，think: false）
 laya_ml / laya_vega  D Laya 選擇題（multilingual 編碼器／vegaml 0.8B；要先 uv sync --extra laya）
+laya_vega_fit  D Laya vegaml 先用答案檔的 fit（150 個標註品名）訓練判斷頭＋校準，再評估
 每個方法印整體／各類別／易錯品項正確率、混淆（答案→回答）、每項平均耗時。
 LLM 方法另外看信心低於 --threshold 的改成「待確認」：待確認的比例、剩下部分的正確率。
 Laya 有 route 時另外看 route＝review 的比例和 auto 那部分的正確率（官方建議依 route，不設門檻）。
@@ -30,7 +31,7 @@ from lv.config import load_config  # noqa: E402
 from lv.ollama import VisionClient  # noqa: E402
 
 METHODS = {"rule": "A 對照表", "vlm": "B 視覺模型", "text": "C 文字模型",
-           "laya_ml": "D Laya multilingual", "laya_vega": "D Laya vegaml"}
+           "laya_ml": "D Laya multilingual", "laya_vega": "D Laya vegaml", "laya_vega_fit": "D Laya vegaml＋fit"}
 
 
 def main() -> None:
@@ -46,13 +47,20 @@ def main() -> None:
     items = [(s, name, cat) for s in args.sets for name, cat in spec[s].items()]
     tricky = set(spec["tricky"])
 
-    classifiers = {}
+    classifiers, fit_reports = {}, {}
     for m in args.methods:
         if m == "rule":
             classifiers[m] = lambda name: (classify_rule(name), None, None)
         elif m.startswith("laya_"):
             from lv.laya_judge import LayaCategorizer, load_agent
-            c = LayaCategorizer(load_agent(m.removeprefix("laya_")), spec)
+            c = LayaCategorizer(load_agent("ml" if m == "laya_ml" else "vega"), spec)
+            if m == "laya_vega_fit":
+                rep = c.fit(spec["fit"])
+                cal = rep.get("calibration") or {}
+                print(f"fit：{rep['n_fit']} 筆訓練、{rep['n_calibrate']} 筆校準｜使用判斷頭 {rep['serving'] or '無'}"
+                      f"｜review 線 {cal.get('band')}", flush=True)
+                fit_reports[m] = {k: rep[k] for k in ("n_fit", "n_calibrate", "serving", "kept")} | {
+                    "band": cal.get("band"), "head": rep["heads"].get("category")}
             c.classify("暖機")
             classifiers[m] = c.classify
         else:
@@ -93,7 +101,7 @@ def main() -> None:
         print()
         for m, rows in results.items():
             summary[m] = report(METHODS[m], rows, list(spec["categories"]), tricky, args.sets, args.threshold)
-        out.write(json.dumps({"type": "summary", **summary}, ensure_ascii=False) + "\n")
+        out.write(json.dumps({"type": "summary", **summary, "fit": fit_reports}, ensure_ascii=False, default=str) + "\n")
     print(f"紀錄：{out_path.relative_to(ROOT)}")
 
 
