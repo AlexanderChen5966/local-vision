@@ -61,7 +61,7 @@ async function loadEnv() {
   const laya = env.laya;
   $("#laya").disabled = !laya.installed;
   $("#laya-hint").textContent = !laya.installed ? "（沒安裝：uv sync --extra laya 後用 uv run --extra laya lv-web 啟動）"
-    : laya.loaded ? "（已載入）" : "（第一張會先載入並 fit，約十幾秒）";
+    : laya.loaded ? "（已載入）" : "（第一張會先載入並 fit，約半分鐘）";
   if (!laya.installed) $("#laya").checked = false;
   renderEnv(env);
 }
