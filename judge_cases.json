@@ -1,0 +1,35 @@
+{
+  "_說明": "角色判斷題：模型的回答（answer）和正確答案（truth）是不是同一個角色，same 是人工判斷。給 evaluate_judge.py 比較 exact／alias／Laya 和人工的一致率。只有文字，可以進 git。aliases 給 alias 判斷用，只收有把握的英文、日文與香港譯名。",
+  "aliases": {
+    "皮卡丘": ["Pikachu", "ピカチュウ", "比卡超"],
+    "伊布": ["Eevee", "イーブイ"],
+    "巴達獸": ["Gabumon", "ガブモン"],
+    "尖牙籠": ["Carnivine", "マスキッパ"],
+    "破破袋": ["Trubbish", "ヤブクロン"],
+    "野蠻鱸魚": ["Basculin", "バスラオ"]
+  },
+  "cases": [
+    {"kind": "別名", "answer": "Pikachu", "truth": "皮卡丘", "same": true},
+    {"kind": "別名", "answer": "比卡超", "truth": "皮卡丘", "same": true},
+    {"kind": "別名", "answer": "ピカチュウ", "truth": "皮卡丘", "same": true},
+    {"kind": "別名", "answer": "Eevee", "truth": "伊布", "same": true},
+    {"kind": "別名", "answer": "Gabumon", "truth": "巴達獸", "same": true},
+    {"kind": "別名", "answer": "Carnivine", "truth": "尖牙籠", "same": true},
+    {"kind": "別名", "answer": "Trubbish", "truth": "破破袋", "same": true},
+    {"kind": "別名", "answer": "Basculin", "truth": "野蠻鱸魚", "same": true},
+    {"kind": "名字像但錯", "answer": "雷電獸", "truth": "雷鳥獸", "same": false},
+    {"kind": "名字像但錯", "answer": "雷丘", "truth": "皮卡丘", "same": false},
+    {"kind": "名字像但錯", "answer": "皮丘", "truth": "皮卡丘", "same": false},
+    {"kind": "名字像但錯", "answer": "Raichu", "truth": "皮卡丘", "same": false},
+    {"kind": "名字像但錯", "answer": "仙子伊布", "truth": "伊布", "same": false},
+    {"kind": "名字像但錯", "answer": "水伊布", "truth": "伊布", "same": false},
+    {"kind": "名字像但錯", "answer": "加魯魯獸", "truth": "巴達獸", "same": false},
+    {"kind": "名字像但錯", "answer": "臭臭泥", "truth": "破破袋", "same": false},
+    {"kind": "描述", "answer": "圖中是一隻黃色的電氣鼠，臉頰有紅色圓點，尾巴像閃電，是寶可夢的皮卡丘。", "truth": "皮卡丘", "same": true},
+    {"kind": "描述", "answer": "棕色毛茸茸的小狐狸型寶可夢，脖子有一圈米白色的毛，是伊布。", "truth": "伊布", "same": true},
+    {"kind": "描述", "answer": "藍白相間、披著有角的毛皮的小恐龍型數碼寶貝，應該是巴達獸。", "truth": "巴達獸", "same": true},
+    {"kind": "描述", "answer": "一隻綠色、像捕蠅草的寶可夢，嘴巴很大、長著尖牙。", "truth": "尖牙籠", "same": true},
+    {"kind": "描述", "answer": "這是一隻橘黃色的寶可夢，耳朵尖端是黑褐色，看起來是皮卡丘的進化型雷丘。", "truth": "皮卡丘", "same": false},
+    {"kind": "描述", "answer": "看起來像皮卡丘，但其實是披著皮卡丘造型布偶裝的謎擬Q。", "truth": "皮卡丘", "same": false}
+  ]
+}
