@@ -17,6 +17,7 @@ class Reply:
     seconds: float
     prompt_tokens: int      # 圖片也會換算成 token，圖越大越多
     output_tokens: int
+    logprobs: list[dict] | None = None   # 有要求時才有：每個輸出 token 的 token、logprob
 
 
 def encode_image(path: Path | str, max_side: int) -> str:
@@ -39,7 +40,7 @@ class VisionClient:
         self.client = httpx.Client(timeout=300)
 
     def chat(self, prompt: str, images: list[Path | str], system: str | None = None,
-             schema: dict | None = None) -> Reply:
+             schema: dict | None = None, logprobs: bool = False) -> Reply:
         """schema 有給時用 Ollama 的結構化輸出（format＝JSON schema），模型只能回符合格式的 JSON。"""
         messages = [{"role": "system", "content": system}] if system else []
         messages.append({"role": "user", "content": prompt,
@@ -48,6 +49,8 @@ class VisionClient:
                 "options": self.options, "messages": messages}
         if schema:
             body["format"] = schema
+        if logprobs:
+            body["logprobs"] = True
         t = time.monotonic()
         r = self.client.post(self.url, json=body)
         if r.status_code == 404:
@@ -55,4 +58,4 @@ class VisionClient:
         r.raise_for_status()
         d = r.json()
         return Reply(d["message"]["content"], round(time.monotonic() - t, 2),
-                     d.get("prompt_eval_count", 0), d.get("eval_count", 0))
+                     d.get("prompt_eval_count", 0), d.get("eval_count", 0), d.get("logprobs"))

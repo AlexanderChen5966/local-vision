@@ -2,6 +2,7 @@
     lv-describe <圖片> [--prompt 問題]     描述圖片（或回答關於圖片的問題）
     lv-extract  <圖片> [<圖片> ...]         收據 → JSON
     lv-identify <圖片> [<圖片> ...] [--choices 甲,乙]   角色辨識 → JSON（給清單就只能從裡面選）
+    lv-ledger   <圖片> [<圖片> ...] [--out 記帳.csv]    收據 → 品項分類 → 記帳 CSV，印各類別總額
 """
 from __future__ import annotations
 
@@ -76,3 +77,43 @@ def identify_main() -> None:
             continue
         print(f"== {path}（{reply.seconds}s，輸出 {reply.output_tokens} token）", file=sys.stderr)
         print(json.dumps(c.model_dump(), ensure_ascii=False))
+
+
+def ledger_main() -> None:
+    import csv
+
+    from .categorize import Categorizer, load_spec
+    from .ledger import COLUMNS, category_totals, ledger_rows
+    from .receipt import extract
+    p = argparse.ArgumentParser(description="收據 → 品項分類 → 記帳 CSV")
+    p.add_argument("images", nargs="+")
+    p.add_argument("--out", help="CSV 輸出路徑（預設印到畫面）")
+    _common(p)
+    args = p.parse_args()
+    client = _client(args)
+    spec = load_spec()
+    categorizer = Categorizer(client, spec)
+    rows, receipt_total = [], 0
+    for path in args.images:
+        r = extract(client, path)
+        print(f"== {path}（抽取 {r.seconds}s，試了 {r.attempts} 次）", file=sys.stderr)
+        if r.receipt is None:
+            print(f"失敗，這張不記帳：{r.errors[-1]}", file=sys.stderr)
+            continue
+        got, warnings = ledger_rows(r.receipt, categorizer)
+        rows += got
+        receipt_total += r.receipt.total
+        for w in warnings:
+            print(f"⚠ {w}", file=sys.stderr)
+    out = open(args.out, "w", encoding="utf-8-sig", newline="") if args.out else sys.stdout  # utf-8-sig：Excel 才不會亂碼
+    try:
+        w = csv.writer(out)
+        w.writerow(COLUMNS)
+        w.writerows(r.values() for r in rows)
+    finally:
+        if args.out:
+            out.close()
+    totals = category_totals(rows, list(spec["categories"]))
+    print("\n各類別總額：" + "、".join(f"{c} {v:,}" for c, v in totals.items()), file=sys.stderr)
+    s = sum(totals.values())
+    print(f"合計 {s:,}" + ("" if s == receipt_total else f"  ⚠ 收據合計是 {receipt_total:,}"), file=sys.stderr)

@@ -1,0 +1,116 @@
+"""用 item_categories.json 量品項分類正確率，只給品名文字（不看圖），比較幾種方法。
+
+    uv run python scripts/evaluate_categories.py [--methods rule vlm text] [--set tune holdout] [--tag 說明]
+
+rule  A 對照表：關鍵字規則，沒命中歸「其他」
+vlm   B 視覺模型（config.yaml 的 vision.model）只給文字
+text  C 文字模型（預設 qwen3:8b，think: false）
+每個方法印整體／各類別／易錯品項正確率、混淆（答案→回答）、每項平均耗時。
+LLM 方法另外看信心低於 --threshold 的改成「待確認」：待確認的比例、剩下部分的正確率。
+結果寫在 runs/<時間>_categories[_tag].jsonl。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+
+from pydantic import ValidationError
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from lv.categorize import Categorizer, classify_rule, load_spec  # noqa: E402
+from lv.config import load_config  # noqa: E402
+from lv.ollama import VisionClient  # noqa: E402
+
+METHODS = {"rule": "A 對照表", "vlm": "B 視覺模型", "text": "C 文字模型"}
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--methods", nargs="+", choices=METHODS, default=list(METHODS))
+    p.add_argument("--set", nargs="+", choices=["tune", "holdout"], default=["tune", "holdout"], dest="sets")
+    p.add_argument("--text-model", default="qwen3:8b")
+    p.add_argument("--threshold", type=float, default=0.6, help="信心低於這個算待確認")
+    p.add_argument("--tag", default="")
+    args = p.parse_args()
+    spec = load_spec()
+    cfg = load_config()["vision"]
+    items = [(s, name, cat) for s in args.sets for name, cat in spec[s].items()]
+    tricky = set(spec["tricky"])
+
+    classifiers = {}
+    for m in args.methods:
+        if m == "rule":
+            classifiers[m] = lambda name: (classify_rule(name), None, None)
+        else:
+            c = Categorizer(VisionClient(cfg if m == "vlm" else {**cfg, "model": args.text_model}), spec)
+            c.classify("暖機")  # 載入模型，避免第一項的耗時算進去
+            classifiers[m] = c.classify
+
+    runs = ROOT / "runs"
+    runs.mkdir(exist_ok=True)
+    out_path = runs / f"{datetime.now():%Y%m%d-%H%M%S}_categories{'_' + args.tag if args.tag else ''}.jsonl"
+    results = {m: [] for m in args.methods}
+    with out_path.open("w", encoding="utf-8") as out:
+        out.write(json.dumps({"type": "meta", "methods": args.methods, "sets": args.sets,
+                              "vision_model": cfg["model"], "text_model": args.text_model}, ensure_ascii=False) + "\n")
+        for m in args.methods:  # 一個方法跑完再換下一個，避免兩個模型輪流載入
+            print(f"== {METHODS[m]}", flush=True)
+            for s, name, want in items:
+                t = time.monotonic()
+                got, conf, error = None, None, None
+                try:
+                    got, conf, _ = classifiers[m](name)
+                except ValidationError as e:
+                    error = str(e)
+                seconds = round(time.monotonic() - t, 3)
+                ok = got == want
+                results[m].append({"set": s, "name": name, "want": want, "got": got, "ok": ok, "seconds": seconds,
+                                   "confidence": conf})
+                if not ok:
+                    print(f"  ✗ [{s}] {name}：答案 {want}，回答 {got or '輸出格式錯誤'}"
+                          f"{f'（信心 {conf}）' if conf is not None else ''}", flush=True)
+                out.write(json.dumps({"type": "sample", "method": m, "set": s, "name": name, "want": want,
+                                      "got": got, "confidence": conf, "ok": ok, "tricky": name in tricky,
+                                      "seconds": seconds,
+                                      "error": error}, ensure_ascii=False) + "\n")
+        summary = {}
+        print()
+        for m, rows in results.items():
+            summary[m] = report(METHODS[m], rows, list(spec["categories"]), tricky, args.sets, args.threshold)
+        out.write(json.dumps({"type": "summary", **summary}, ensure_ascii=False) + "\n")
+    print(f"紀錄：{out_path.relative_to(ROOT)}")
+
+
+def report(label: str, rows: list[dict], cats: list[str], tricky: set[str], sets: list[str],
+           threshold: float) -> dict:
+    def acc(rs: list[dict]) -> str:
+        return f"{sum(r['ok'] for r in rs)}/{len(rs)}"
+
+    by_set = {s: acc([r for r in rows if r["set"] == s]) for s in sets}
+    by_cat = {c: acc([r for r in rows if r["want"] == c]) for c in cats}
+    hard = acc([r for r in rows if r["name"] in tricky])
+    confusion = Counter(f"{r['want']}→{r['got']}" for r in rows if not r["ok"])
+    avg = round(sum(r["seconds"] for r in rows) / len(rows), 3)
+    print(f"{label}：{'、'.join(f'{s} {v}' for s, v in by_set.items())}｜易錯 {hard}｜每項 {avg}s")
+    print(f"  各類別：{'、'.join(f'{c} {v}' for c, v in by_cat.items())}")
+    if confusion:
+        print(f"  混淆：{'、'.join(f'{k} ×{n}' for k, n in confusion.most_common())}")
+    result = {"by_set": by_set, "by_category": by_cat, "tricky": hard, "confusion": dict(confusion), "avg_seconds": avg}
+    if any(r["confidence"] is not None for r in rows):
+        low = [r for r in rows if r["confidence"] is None or r["confidence"] < threshold]
+        sure = [r for r in rows if r not in low]
+        wrong = [r for r in rows if not r["ok"]]
+        print(f"  信心 < {threshold} 待確認 {len(low)}/{len(rows)}（其中答錯 {sum(not r['ok'] for r in low)}）"
+              f"｜其餘正確率 {acc(sure)}｜答錯的信心：{'、'.join(str(r['confidence']) for r in wrong) or '無'}")
+        result.update(pending=len(low), pending_wrong=sum(not r["ok"] for r in low), confident=acc(sure))
+    return result
+
+
+if __name__ == "__main__":
+    main()

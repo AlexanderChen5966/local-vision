@@ -13,7 +13,7 @@
 | 合成收據樣本＋評估 | ✅ 2026-12-21：調整用 12 張、驗證組 20 張都全對 |
 | 用真實照片測 | 還沒做（自己的照片放 `images/`，不進 git） |
 | 角色辨識／分類（寶可夢、數碼寶貝） | ✅ 2026-12-21：開放式＋封閉式 `lv-identify`、答案檔 `characters.json`（14 張）、評估 `evaluate_characters.py`；角色名 開放式 3/12、封閉式 6～7/12、先分系列再分角色和封閉式打平（14 張都 9/14，2026-12-22）；第二階段整合 Laya 比對有無差異 |
-| 收據分類記帳（品項分類 → CSV 記帳，比較規則／LLM／Laya） | 規劃中（2026-12-21），見下方「收據分類記帳」 |
+| 收據分類記帳（品項分類 → CSV 記帳，比較規則／LLM／Laya） | ✅ 2026-12-22（Laya 除外）：答案檔 `item_categories.json`、`evaluate_categories.py`（A 對照表 9/40、B 視覺模型 37/40、C 文字模型 34/40）、`lv-ledger`、`evaluate_ledger.py`（驗證組 20/20）；D Laya 留到 ③ 開 branch 後補 |
 
 ### 下次從這裡繼續
 
@@ -21,7 +21,11 @@
 
 ① 已完成（2026-12-22）：`evaluate_characters.py --modes two_stage`。12 張時 8/12 勝過封閉式，加到 14 張變成都是 9/14，沒有證據比較好；系列 14/14 可信，數碼寶貝的角色名不可信，見「學到的事」。之後想改善冷門數碼寶貝可試：第二步附上同系列候選角色的參考圖讓模型比對外觀，或換大模型（如 `qwen3-vl:32b`）。
 
-**下一步：② 收據分類記帳**，照下方「收據分類記帳（規劃）」的步驟 1→2→3 做。
+② 已完成（2026-12-22，Laya 除外）：分類用 B 視覺模型，`lv-ledger` 輸出記帳 CSV，結果見「學到的事」。
+
+**下一步：③ Laya**，從 main 開新 branch，先安裝驗證 Laya，再做兩件事：
+- `evaluate_characters.py --judge exact|alias|laya`
+- 補上收據分類的 D：在 `evaluate_categories.py` 加一個方法
 
 其他可以接著做的：
 - 拿自己拍的收據、截圖測（放 `images/`），合成樣本太乾淨，真實照片一定會掉分。
@@ -90,6 +94,11 @@ uv run python scripts/make_samples.py                                   # 產生
 uv run python scripts/make_samples.py --n 20 --seed 2 --out samples_holdout   # 驗證組（不進 git）
 uv run python scripts/evaluate.py [--samples samples_holdout] [--model ...] [--max-side 960] [--tag 說明]
 uv run python scripts/evaluate_characters.py [--modes open closed absent two_stage] [--seed 2] [--tag 說明]   # 角色辨識（要先把圖放進 images/；預設不跑 two_stage）
+uv run python scripts/evaluate_categories.py [--methods rule vlm text] [--set tune holdout] [--tag 說明]   # 品項分類，只給品名文字
+uv run python scripts/evaluate_ledger.py [--samples samples_holdout] [--tag 說明]   # 從圖到各類別總額
+
+# 6. 記帳：收據 → 品項分類 → CSV（各類別總額印在畫面）
+uv run lv-ledger samples/receipt_01.png samples/receipt_02.png --out 記帳.csv
 ```
 
 設定在 `config.yaml`（模型、溫度、圖片長邊上限）。評估紀錄寫在 `runs/`（不進 git）。
@@ -101,11 +110,16 @@ src/lv/
   ollama.py    呼叫 Ollama：圖片轉正、縮小、轉 base64，跟文字放在同一則訊息；可帶 JSON schema（format）
   receipt.py   收據的 schema（pydantic）、提示詞、抽取＋驗證失敗重試；日期換算與品名清理在這裡用程式做
   identify.py  角色辨識的 schema 與提示詞
-  cli.py       lv-describe、lv-extract、lv-identify
+  categorize.py  品項分類：關鍵字對照表、LLM 分類（enum 限定類別）＋信心（logprobs）
+  ledger.py    收據 → 記帳列：分類、折扣列、各類別總額
+  cli.py       lv-describe、lv-extract、lv-identify、lv-ledger
 scripts/
   make_samples.py  產生合成收據圖＋答案（虛構店名與品項，圖上印「測試樣本」）
   evaluate.py      逐欄比對答案，算正確率
   evaluate_characters.py  角色辨識：開放式／封閉式／答案不在清單，三種問法比較
+  evaluate_categories.py  品項分類：對照表／視覺模型／文字模型比較
+  evaluate_ledger.py      從圖到各類別總額的整體評估
+item_categories.json  品項分類的答案（類別定義、邊界規則、調整組 14 項、驗證組 40 項）
 characters.json  角色辨識的答案（檔名 → 系列、角色；名稱以台灣寶可夢官網、數碼寶貝官方圖鑑繁中版為準）
 samples/       調提示詞用的 12 張合成收據＋答案
 ```
@@ -138,6 +152,17 @@ samples/       調提示詞用的 12 張合成收據＋答案
 - **先分系列再分角色：沒有比封閉式好**（2026-12-22，`--modes two_stage`）。第一次開放式問只取系列，第二次清單只放同系列的角色。12 張時 seed 1／2／3 都是 8/12（封閉式 6、7、6），看起來有改善；加了師父鼬、海克斯藍獸變 14 張後，seed 1 兩種問法都是 9/14（寶可夢都 7/7，數碼寶貝都 2/7）。清單多兩個名字，選項組合和順序就變了，封閉式的寶可夢反而全對，巴達獸、夜叉獸這次也對錯對調，所以先前那 2 題的差距多半是隨機變化，不是方法比較好。
 - **系列可信，冷門數碼寶貝的名字不可信**：系列到 14 張都全對，寶可夢角色名也全對；數碼寶貝認不出來時幾乎都選同一隻（夜叉獸、強襲龍獸），像預設答案。要放進正式功能，比較實際的是只信系列，數碼寶貝的角色名標成不確定。
 - **同一張圖第一次問才慢**：新圖第一次約 8 秒（要先算圖），同一張圖接著再問約 1～2 秒。評估腳本裡排在後面的問法會吃到前面的快取，比秒數要注意誰先跑；先分系列在新圖上實際會比表面數字慢。
+- **品項分類：小模型就夠，規則撐不住**（2026-12-22，`evaluate_categories.py`，只給品名文字）。驗證組 40 個沒看過的品名：
+  - A 對照表 9/40：關鍵字只從調整組 14 項取，沒看過的品名幾乎都掉到「其他」，咖啡豆還因為含「咖啡」被分成餐飲。
+  - B 視覺模型 37/40，每項 0.6 秒。
+  - C 文字模型 `qwen3:8b` 34/40：多錯了飯糰、即食沙拉、醬油。
+
+  B 和 `lv-extract` 是同一個模型、不用換模型載入，記帳用 B。`qwen3:8b` 的 `think: false` 有效（和 qwen3-vl 思考版不同）。
+- **類別定義的例子別用驗證組的品名**：第一版邊界規則舉例寫了泡麵、咖啡豆、即食沙拉，這些剛好是驗證組的易錯題，放進提示詞等於洩題。改成只舉兩組都沒有的品名（關東煮、茶包、修正液）。
+- **只看品名有些題本來就判斷不了**：B 錯的熱狗、茶葉蛋（答案是超商現煮的餐飲，模型答食品雜貨）、襪子（其他→日用品），要看在哪裡買才分得出來。實際記帳可以把店名一起給模型，還沒試。
+- **信心抓不到這些錯**：信心＝類別值第一個 token 的機率（Ollama 0.40 的 `logprobs`）。B 答錯的 3 項信心都是 1.0，門檻 0.6 一項都沒攔到；C 只有即食沙拉 0.48 被攔到。CSV 的信心欄只能參考，不能拿來自動篩出待確認。
+- **合成收據量不出看圖拖累多少**：`evaluate_ledger.py` 驗證組 20 張各類別總額全對、品項類別 82/82。因為抽取本來就全對，品項也只有調整組那 14 項，結果和只測分類一樣。要量看圖的影響，得用真實照片或沒看過的品項。
+- **折扣是從合計推算的**：收據 schema 沒抽折扣欄位，`lv-ledger` 用「品項加總－合計」寫成折扣列（類別「其他」）。品項加總比合計少就印 ⚠，可能是漏抽。但如果某項金額抄得比實際多，會被當成折扣，抓不到。
 - **GPU 被搶就變慢**：同一批圖平常每張 4～6 秒，Chrome 同時在用 GPU 時變成約 14 秒。量速度時要關掉其他吃 GPU 的程式。
 
 ## 注意
